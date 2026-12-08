@@ -1,0 +1,56 @@
+{
+  "project_shape": "fullstack",
+  "language": "JavaScript",
+  "platforms": [
+    "Linux"
+  ],
+  "runtime": "Node.js >=22",
+  "source_extensions": [
+    ".js"
+  ],
+  "build_command": "npm run build",
+  "run_command": "npm start",
+  "testing": "deferred",
+  "workflow_checks": [
+    {
+      "workflow_id": "direct",
+      "command": "node tools/workflows.js direct"
+    },
+    {
+      "workflow_id": "marked",
+      "command": "node tools/workflows.js marked"
+    },
+    {
+      "workflow_id": "silence",
+      "command": "node tools/workflows.js silence"
+    },
+    {
+      "workflow_id": "bands",
+      "command": "node tools/workflows.js bands"
+    },
+    {
+      "workflow_id": "cutoff",
+      "command": "node tools/workflows.js cutoff"
+    },
+    {
+      "workflow_id": "curve",
+      "command": "node tools/workflows.js curve"
+    },
+    {
+      "workflow_id": "decays",
+      "command": "node tools/workflows.js decays"
+    },
+    {
+      "workflow_id": "clipped",
+      "command": "node tools/workflows.js clipped"
+    },
+    {
+      "workflow_id": "clarity",
+      "command": "node tools/workflows.js clarity"
+    },
+    {
+      "workflow_id": "invalid_input",
+      "command": "node tools/workflows.js invalid_input"
+    }
+  ]
+}

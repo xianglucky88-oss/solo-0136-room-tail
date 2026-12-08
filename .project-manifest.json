@@ -1,0 +1,368 @@
+{
+  "project_shape": "fullstack",
+  "name": "余响衰减",
+  "modules": [
+    {
+      "id": "read-wave",
+      "path": "domain/read-wave.js",
+      "responsibility": "readWave 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "direct",
+        "silence",
+        "invalid_input"
+      ]
+    },
+    {
+      "id": "onset",
+      "path": "domain/onset.js",
+      "responsibility": "onset 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "direct",
+        "marked",
+        "silence"
+      ]
+    },
+    {
+      "id": "evaluate",
+      "path": "domain/evaluate.js",
+      "responsibility": "evaluate 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "direct",
+        "silence",
+        "clipped",
+        "invalid_input"
+      ]
+    },
+    {
+      "id": "config",
+      "path": "domain/config.js",
+      "responsibility": "config 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "marked",
+        "invalid_input"
+      ]
+    },
+    {
+      "id": "measure",
+      "path": "domain/measure.js",
+      "responsibility": "measure 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "marked",
+        "bands",
+        "decays",
+        "clarity"
+      ]
+    },
+    {
+      "id": "band",
+      "path": "domain/band.js",
+      "responsibility": "band 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "bands",
+        "clarity"
+      ]
+    },
+    {
+      "id": "biquad",
+      "path": "domain/biquad.js",
+      "responsibility": "bandpass 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "bands"
+      ]
+    },
+    {
+      "id": "noise",
+      "path": "domain/noise.js",
+      "responsibility": "noiseFloor 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "bands",
+        "cutoff"
+      ]
+    },
+    {
+      "id": "energy",
+      "path": "domain/energy.js",
+      "responsibility": "energyBins 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "cutoff",
+        "curve"
+      ]
+    },
+    {
+      "id": "cutoff",
+      "path": "domain/cutoff.js",
+      "responsibility": "cutoff 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "cutoff",
+        "curve"
+      ]
+    },
+    {
+      "id": "decay",
+      "path": "domain/decay.js",
+      "responsibility": "decay 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "curve"
+      ]
+    },
+    {
+      "id": "window",
+      "path": "domain/window.js",
+      "responsibility": "windows, select 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "decays"
+      ]
+    },
+    {
+      "id": "regression",
+      "path": "domain/regression.js",
+      "responsibility": "regress 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "decays"
+      ]
+    },
+    {
+      "id": "quality",
+      "path": "domain/quality.js",
+      "responsibility": "qualities 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "decays",
+        "clipped"
+      ]
+    },
+    {
+      "id": "clipping",
+      "path": "domain/clipping.js",
+      "responsibility": "clipping 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "clipped"
+      ]
+    },
+    {
+      "id": "clarity",
+      "path": "domain/clarity.js",
+      "responsibility": "clarity 为相关工作流提供领域规则或计算",
+      "used_by": [
+        "clarity"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "direct",
+      "name": "直达声检测",
+      "entry": "POST /api/room-tail/evaluate",
+      "success": "定位内置脉冲约 75 毫秒的起点",
+      "failure": "错选反射会让整条能量曲线移位",
+      "steps": [
+        "提交示例或与示例兼容的变形输入",
+        "检查 直达声检测 的返回值及异常输入"
+      ],
+      "module_ids": [
+        "read-wave",
+        "onset",
+        "evaluate"
+      ],
+      "verification": "node tools/workflows.js direct"
+    },
+    {
+      "id": "marked",
+      "name": "人工标注",
+      "entry": "POST /api/room-tail/evaluate",
+      "success": "80 毫秒映射成 1280 样本并重算",
+      "failure": "标注量纲错会选择错误的积分区域",
+      "steps": [
+        "提交示例或与示例兼容的变形输入",
+        "检查 人工标注 的返回值及异常输入"
+      ],
+      "module_ids": [
+        "config",
+        "onset",
+        "measure"
+      ],
+      "verification": "node tools/workflows.js marked"
+    },
+    {
+      "id": "silence",
+      "name": "无脉冲输入",
+      "entry": "POST /api/room-tail/evaluate",
+      "success": "低于可检测幅值时报告无直达且频带为空",
+      "failure": "给静音输出衰减时间会形成假结果",
+      "steps": [
+        "提交示例或与示例兼容的变形输入",
+        "检查 无脉冲输入 的返回值及异常输入"
+      ],
+      "module_ids": [
+        "read-wave",
+        "onset",
+        "evaluate"
+      ],
+      "verification": "node tools/workflows.js silence"
+    },
+    {
+      "id": "bands",
+      "name": "频带对照",
+      "entry": "POST /api/room-tail/evaluate",
+      "success": "保留用户选择的频带顺序，分别计算噪底",
+      "failure": "共享带外噪底会改变单带量测",
+      "steps": [
+        "提交示例或与示例兼容的变形输入",
+        "检查 频带对照 的返回值及异常输入"
+      ],
+      "module_ids": [
+        "band",
+        "biquad",
+        "measure",
+        "noise"
+      ],
+      "verification": "node tools/workflows.js bands"
+    },
+    {
+      "id": "cutoff",
+      "name": "尾噪截断",
+      "entry": "POST /api/room-tail/evaluate",
+      "success": "尾噪稳定后提前结束积分区间",
+      "failure": "把噪声尾当余响会延长衰减估计",
+      "steps": [
+        "提交示例或与示例兼容的变形输入",
+        "检查 尾噪截断 的返回值及异常输入"
+      ],
+      "module_ids": [
+        "energy",
+        "noise",
+        "cutoff"
+      ],
+      "verification": "node tools/workflows.js cutoff"
+    },
+    {
+      "id": "curve",
+      "name": "反向积分",
+      "entry": "POST /api/room-tail/evaluate",
+      "success": "曲线总体单调且样例能到 −35 dB 以下",
+      "failure": "积分方向错误会破坏可拟合区间",
+      "steps": [
+        "提交示例或与示例兼容的变形输入",
+        "检查 反向积分 的返回值及异常输入"
+      ],
+      "module_ids": [
+        "energy",
+        "cutoff",
+        "decay"
+      ],
+      "verification": "node tools/workflows.js curve"
+    },
+    {
+      "id": "decays",
+      "name": "拟合量测",
+      "entry": "POST /api/room-tail/evaluate",
+      "success": "宽带 EDT、T20、T30 接近 0.864 秒",
+      "failure": "观测区间混用会使三者的可用性误判",
+      "steps": [
+        "提交示例或与示例兼容的变形输入",
+        "检查 拟合量测 的返回值及异常输入"
+      ],
+      "module_ids": [
+        "window",
+        "regression",
+        "quality",
+        "measure"
+      ],
+      "verification": "node tools/workflows.js decays"
+    },
+    {
+      "id": "clipped",
+      "name": "削顶证据",
+      "entry": "POST /api/room-tail/evaluate",
+      "success": "样本削顶后报告削顶数和不可用拟合",
+      "failure": "饱和脉冲仍给常规指标会误导比较",
+      "steps": [
+        "提交示例或与示例兼容的变形输入",
+        "检查 削顶证据 的返回值及异常输入"
+      ],
+      "module_ids": [
+        "clipping",
+        "quality",
+        "evaluate"
+      ],
+      "verification": "node tools/workflows.js clipped"
+    },
+    {
+      "id": "clarity",
+      "name": "早晚能量比",
+      "entry": "POST /api/room-tail/evaluate",
+      "success": "样例给出有限的清晰度指标",
+      "failure": "只算早段而无限延长晚段会夸大尾部噪声",
+      "steps": [
+        "提交示例或与示例兼容的变形输入",
+        "检查 早晚能量比 的返回值及异常输入"
+      ],
+      "module_ids": [
+        "band",
+        "clarity",
+        "measure"
+      ],
+      "verification": "node tools/workflows.js clarity"
+    },
+    {
+      "id": "invalid_input",
+      "name": "声道频带校验",
+      "entry": "POST /api/room-tail/evaluate",
+      "success": "缺失声道与重复频带分别被拒绝",
+      "failure": "读取不存在的声道会构造空白测量",
+      "steps": [
+        "提交示例或与示例兼容的变形输入",
+        "检查 声道频带校验 的返回值及异常输入"
+      ],
+      "module_ids": [
+        "config",
+        "read-wave",
+        "evaluate"
+      ],
+      "verification": "node tools/workflows.js invalid_input"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      {
+        "id": "direct",
+        "description": "定位内置脉冲约 75 毫秒的起点"
+      },
+      {
+        "id": "marked",
+        "description": "80 毫秒映射成 1280 样本并重算"
+      },
+      {
+        "id": "silence",
+        "description": "低于可检测幅值时报告无直达且频带为空"
+      },
+      {
+        "id": "bands",
+        "description": "保留用户选择的频带顺序，分别计算噪底"
+      },
+      {
+        "id": "cutoff",
+        "description": "尾噪稳定后提前结束积分区间"
+      },
+      {
+        "id": "curve",
+        "description": "曲线总体单调且样例能到 −35 dB 以下"
+      },
+      {
+        "id": "decays",
+        "description": "宽带 EDT、T20、T30 接近 0.864 秒"
+      },
+      {
+        "id": "clipped",
+        "description": "样本削顶后报告削顶数和不可用拟合"
+      },
+      {
+        "id": "clarity",
+        "description": "样例给出有限的清晰度指标"
+      },
+      {
+        "id": "invalid_input",
+        "description": "缺失声道与重复频带分别被拒绝"
+      }
+    ]
+  }
+}
