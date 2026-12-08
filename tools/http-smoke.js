@@ -18,16 +18,37 @@ try {
   const post = body => fetch(`${origin}${api}/evaluate`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
   });
-  const result = await post(JSON.stringify(model));
-  assert.equal(result.status, 200);
-  assert.equal((await result.json()).version, 1);
+  const legacy = await post(JSON.stringify(model));
+  assert.equal(legacy.status, 200);
+  assert.equal((await legacy.json()).version, 1);
   const malformed = await post('{');
   assert.equal(malformed.status, 400);
   const invalid = await post('{}');
   assert.equal(invalid.status, 422);
   const missing = await fetch(`${origin}/assets/unknown.js`);
   assert.equal(missing.status, 404);
-  console.log('HTTP 首页、资源、示例、计算与错误处理均通过');
+  const submit = async (operation, input, expected = 200) => {
+    const response = await fetch(`${origin}${api}/${operation}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+    });
+    const data = await response.json();
+    assert.equal(response.status, expected, data.error);
+    return data;
+  };
+  const experiment = (input, expected) => submit('compare', input, expected);
+
+
+  const result = await experiment({ reference: model, observed: { ...model, bands: [0, 500, 2000] } });
+  assert.equal(result.reference.onset.sample, result.observed.onset.sample);
+  assert.ok(result.bands.find(band => band.frequency === 0).estimates.some(estimate => estimate.deltaSeconds === 0));
+  assert.ok(result.bands.find(band => band.frequency === 250).estimates.every(estimate => estimate.observed.status === 'unmeasured' && estimate.deltaSeconds === null));
+  const silence = Buffer.from(model.wav, 'base64');
+  silence.fill(0, 44);
+  const unavailable = await experiment({ reference: model, observed: { ...model, wav: silence.toString('base64') } });
+  assert.equal(unavailable.observed.onset, null);
+  assert.ok(unavailable.bands.every(band => band.estimates.every(estimate => estimate.observed.status === 'no-onset' && estimate.deltaSeconds === null)));
+  await experiment({ reference: model, observed: { ...model, channel: 1 } }, 422);
+  console.log('HTTP 与复测直达声、估计差值、未测频带和静音通过');
 } finally {
   server.close();
 }

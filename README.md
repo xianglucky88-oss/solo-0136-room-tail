@@ -23,7 +23,13 @@ npm start
 
 - `GET /api/room-tail/sample` 返回可直接编辑和重算的示例 JSON。
 - `POST /api/room-tail/evaluate` 接收 `Content-Type: application/json` 的版本 1 输入，返回领域报告。
-- 请求正文最大 4 MiB。格式错误返回 400，业务输入不合法返回 422，超过正文大小返回 413。
+- 单次量测的请求正文最大 4 MiB。格式错误返回 400，业务输入不合法返回 422，超过正文大小返回 413。
+
+## 复测对照
+
+以当前量测为基准导入复测 WAV。复测可独立选择声道与直达声标记。每个频带显示 EDT、T20、T30，仅两侧都有效时给出差值。
+
+`POST /api/room-tail/compare` 接收 `{ reference, observed }`，两份输入分别使用 `/evaluate` 的字段；此接口的正文上限为 6 MiB。
 
 ## 验证
 

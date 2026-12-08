@@ -19,7 +19,8 @@
       "used_by": [
         "direct",
         "marked",
-        "silence"
+        "silence",
+        "compare"
       ]
     },
     {
@@ -30,7 +31,8 @@
         "direct",
         "silence",
         "clipped",
-        "invalid_input"
+        "invalid_input",
+        "compare"
       ]
     },
     {
@@ -50,7 +52,8 @@
         "marked",
         "bands",
         "decays",
-        "clarity"
+        "clarity",
+        "compare"
       ]
     },
     {
@@ -127,7 +130,8 @@
       "responsibility": "qualities 为相关工作流提供领域规则或计算",
       "used_by": [
         "decays",
-        "clipped"
+        "clipped",
+        "compare"
       ]
     },
     {
@@ -144,6 +148,14 @@
       "responsibility": "clarity 为相关工作流提供领域规则或计算",
       "used_by": [
         "clarity"
+      ]
+    },
+    {
+      "id": "measurement-pair",
+      "path": "domain/measurement-pair.js",
+      "responsibility": "两份脉冲分别定位直达声和拟合，每个频带与估计窗口独立对照。",
+      "used_by": [
+        "compare"
       ]
     }
   ],
@@ -319,6 +331,25 @@
         "evaluate"
       ],
       "verification": "node tools/workflows.js invalid_input"
+    },
+    {
+      "id": "compare",
+      "name": "复测对照",
+      "entry": "POST /api/room-tail/compare",
+      "success": "两份脉冲分别定位直达声和拟合，每个频带与估计窗口独立对照。",
+      "failure": "把静音或无效拟合当成零会制造虚假的衰减变化。",
+      "steps": [
+        "以当前量测为基准导入复测 WAV。复测可独立选择声道与直达声标记。每个频带显示 EDT、T20、T30，仅两侧都有效时给出差值。",
+        "查看返回值及有效、缺失或异常输入的判定。"
+      ],
+      "module_ids": [
+        "measurement-pair",
+        "evaluate",
+        "onset",
+        "measure",
+        "quality"
+      ],
+      "verification": "npm run verify:http"
     }
   ],
   "complexity": {
@@ -362,6 +393,10 @@
       {
         "id": "invalid_input",
         "description": "缺失声道与重复频带分别被拒绝"
+      },
+      {
+        "id": "compare",
+        "description": "两份脉冲分别定位直达声和拟合，每个频带与估计窗口独立对照。"
       }
     ]
   }

@@ -11,7 +11,7 @@ export async function readRequest(request, limit = 4 * 1024 * 1024) {
     size += chunk.length;
     if (size > limit) {
       request.resume();
-      throw new InputError('请求超出 4 MiB。', 413);
+      throw new InputError(`请求超出 ${limit / (1024 * 1024)} MiB。`, 413);
     }
     chunks.push(chunk);
   }

@@ -2,6 +2,7 @@ import { readRequest } from './body.js';
 import { InputError } from './errors.js';
 import { json, respond } from './response.js';
 import { evaluate } from '../domain/evaluate.js';
+import { compareMeasurements } from '../domain/measurement-pair.js';
 import { sample } from '../domain/sample.js';
 import { api } from '../runtime.js';
 
@@ -14,6 +15,9 @@ export async function route(request, response, assets) {
   }
   if (request.method === 'POST' && path === `${api}/evaluate`) {
     return json(response, 200, evaluate(await readRequest(request)));
+  }
+  if (request.method === 'POST' && path === `${api}/compare`) {
+    return json(response, 200, compareMeasurements(await readRequest(request, 6 * 1024 * 1024)));
   }
   throw new InputError('找不到该操作。', 404);
 }

@@ -13,6 +13,14 @@
 
 生产接口为 `GET /api/room-tail/sample` 和 `POST /api/room-tail/evaluate`。反向积分曲线、尾噪截断、削顶、EDT/T20/T30、清晰度和 JSON 报告。
 
+## 复测对照
+
+`POST /api/room-tail/compare` 接收 `{ reference, observed }`，两份输入分别使用 `/evaluate` 的字段；此接口的正文上限为 6 MiB。
+
+两份脉冲分别定位直达声和拟合，每个频带与估计窗口独立对照。 把静音或无效拟合当成零会制造虚假的衰减变化。
+
+验证命令为 `npm run verify:http`。
+
 ## 可观察工作流
 
 | 工作流 | 成功结果 | 可见失败判据 | 校验 ID |
