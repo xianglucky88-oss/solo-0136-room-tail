@@ -1,6 +1,7 @@
 import { get, rows } from './dom.js';
 import { workspace } from './workspace.js';
 import { experiment } from './experiment.js';
+import { bindCampaign } from './campaign-panel.js';
 import { audioFile } from './audio-file.js';
 
 const survey = workspace();
@@ -25,4 +26,6 @@ experiment(survey, {
     return `基准 ${onset(reference)} · 复测 ${onset(observed)} · ${pairs} 项估计可比较`;
   },
 });
+
+bindCampaign(survey);
 await survey.load();

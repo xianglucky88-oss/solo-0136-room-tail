@@ -56,3 +56,18 @@
 - `domain/quality.js` 通过 `qualities` 支撑 decays、clipped。
 - `domain/clipping.js` 通过 `clipping` 支撑 clipped。
 - `domain/clarity.js` 通过 `clarity` 支撑 clarity。
+
+## 多测次衰减一致性
+
+用当前 WAV 加载另 2 至 5 份录音，填写一致测次下限及允许的最大差。单个请求上限 18 MiB。
+
+`POST /api/room-tail/campaign` 接收 `{ captures, quorum, toleranceSeconds }`，每个测次含 `id` 与完整 `measurement`。按原始 PCM、采样率和声道判断录音身份。各频带和 EDT、T20、T30 独立评估，以唯一最大组的中位值作为达到法定多数的估计。重复 PCM 拒绝；并列组、差异过大或有效测次不足时扣留该指标并保留各测次原因。
+
+- `domain/campaign.js` 校验独立测次，汇总各频带估计并记录覆盖情况。
+- `domain/agreement.js` 按组内最大差求唯一最大一致组。
+- `domain/capture-identity.js` 基于实际采样率、声道数和 PCM 内容识别重复录音。
+
+- WAV 名称和封装变化不能为同一原始 PCM 增加票数。
+- 先保留每个指标的测次失败原因，再在组内最大差约束下核对严格多数及并列。
+
+运行 `npm run verify:depth` 通过 HTTP 检验本节规则和边界。

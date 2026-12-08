@@ -9,7 +9,8 @@
       "used_by": [
         "direct",
         "silence",
-        "invalid_input"
+        "invalid_input",
+        "campaign"
       ]
     },
     {
@@ -105,7 +106,8 @@
       "path": "domain/decay.js",
       "responsibility": "decay 为相关工作流提供领域规则或计算",
       "used_by": [
-        "curve"
+        "curve",
+        "campaign"
       ]
     },
     {
@@ -113,7 +115,8 @@
       "path": "domain/window.js",
       "responsibility": "windows, select 为相关工作流提供领域规则或计算",
       "used_by": [
-        "decays"
+        "decays",
+        "campaign"
       ]
     },
     {
@@ -155,7 +158,32 @@
       "path": "domain/measurement-pair.js",
       "responsibility": "两份脉冲分别定位直达声和拟合，每个频带与估计窗口独立对照。",
       "used_by": [
-        "compare"
+        "compare",
+        "campaign"
+      ]
+    },
+    {
+      "id": "campaign",
+      "path": "domain/campaign.js",
+      "responsibility": "校验独立测次，汇总各频带估计并记录覆盖情况。",
+      "used_by": [
+        "campaign"
+      ]
+    },
+    {
+      "id": "agreement",
+      "path": "domain/agreement.js",
+      "responsibility": "按组内最大差求唯一最大一致组。",
+      "used_by": [
+        "campaign"
+      ]
+    },
+    {
+      "id": "capture-identity",
+      "path": "domain/capture-identity.js",
+      "responsibility": "基于实际采样率、声道数和 PCM 内容识别重复录音。",
+      "used_by": [
+        "campaign"
       ]
     }
   ],
@@ -350,6 +378,27 @@
         "quality"
       ],
       "verification": "npm run verify:http"
+    },
+    {
+      "id": "campaign",
+      "name": "多测次衰减一致性",
+      "entry": "POST /api/room-tail/campaign",
+      "success": "按原始 PCM、采样率和声道判断录音身份。各频带和 EDT、T20、T30 独立评估，以唯一最大组的中位值作为达到法定多数的估计。",
+      "failure": "重复 PCM 拒绝；并列组、差异过大或有效测次不足时扣留该指标并保留各测次原因。",
+      "steps": [
+        "用当前 WAV 加载另 2 至 5 份录音，填写一致测次下限及允许的最大差。单个请求上限 18 MiB。",
+        "查看验证结果和相应的拒绝或扣留原因。"
+      ],
+      "module_ids": [
+        "campaign",
+        "agreement",
+        "capture-identity",
+        "measurement-pair",
+        "window",
+        "decay",
+        "read-wave"
+      ],
+      "verification": "npm run verify:depth"
     }
   ],
   "complexity": {
@@ -397,6 +446,14 @@
       {
         "id": "compare",
         "description": "两份脉冲分别定位直达声和拟合，每个频带与估计窗口独立对照。"
+      },
+      {
+        "id": "capture-independence",
+        "description": "WAV 名称和封装变化不能为同一原始 PCM 增加票数。"
+      },
+      {
+        "id": "decay-quorum",
+        "description": "先保留每个指标的测次失败原因，再在组内最大差约束下核对严格多数及并列。"
       }
     ]
   }

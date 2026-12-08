@@ -31,12 +31,19 @@ npm start
 
 `POST /api/room-tail/compare` 接收 `{ reference, observed }`，两份输入分别使用 `/evaluate` 的字段；此接口的正文上限为 6 MiB。
 
+## 多测次衰减一致性
+
+用当前 WAV 加载另 2 至 5 份录音，填写一致测次下限及允许的最大差。单个请求上限 18 MiB。
+
+`POST /api/room-tail/campaign` 接收 `{ captures, quorum, toleranceSeconds }`，每个测次含 `id` 与完整 `measurement`。按原始 PCM、采样率和声道判断录音身份。各频带和 EDT、T20、T30 独立评估，以唯一最大组的中位值作为达到法定多数的估计。重复 PCM 拒绝；并列组、差异过大或有效测次不足时扣留该指标并保留各测次原因。
+
 ## 验证
 
 ```sh
 npm run build
 npm run verify
 npm run verify:http
+npm run verify:depth
 ```
 
 构建命令校验源码语法并加载服务，工作流命令验证内置示例和输入边界，HTTP 检查从本地服务验证页面、资源、样例、计算和错误响应。独立测试套件延后。详见 [项目规格](PROJECT_SPEC.md)。

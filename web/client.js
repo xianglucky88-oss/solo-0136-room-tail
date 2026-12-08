@@ -16,3 +16,4 @@ function post(path, input, signal) {
 
 export const calculate = input => post('evaluate', input);
 export const runExperiment = (input, signal) => post('compare', input, signal);
+export const requestDepth = (input, signal) => post('campaign', input, signal);

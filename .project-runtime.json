@@ -55,6 +55,10 @@
     {
       "workflow_id": "compare",
       "command": "npm run verify:http"
+    },
+    {
+      "workflow_id": "campaign",
+      "command": "npm run verify:depth"
     }
   ]
 }
